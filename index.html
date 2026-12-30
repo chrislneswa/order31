@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Document Ready for Review</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23FFCE00'/><text x='16' y='22' text-anchor='middle' fill='%23333' font-size='14' font-family='Arial'>DS</text></svg>"
+    />
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+
+      body {
+        font-family: "Helvetica Neue", Arial, sans-serif;
+        background: #fafafa;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        -webkit-user-select: none;
+        user-select: none;
+      }
+
+      .nav {
+        background: #1b0a3c;
+        padding: 14px 24px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .nav-logo {
+        color: #fff;
+        font-size: 18px;
+        font-weight: 700;
+        letter-spacing: -0.5px;
+      }
+      .nav-logo span { color: #ffce00; }
+
+      .main {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+      }
+
+      .card {
+        background: #fff;
+        border-radius: 8px;
+        box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+        max-width: 440px;
+        width: 100%;
+        padding: 40px 36px;
+        text-align: center;
+        border: 1px solid #eee;
+      }
+
+      .envelope-icon {
+        width: 56px;
+        height: 56px;
+        margin: 0 auto 20px;
+        background: #fff7d6;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 28px;
+      }
+
+      h1 {
+        font-size: 20px;
+        color: #1b0a3c;
+        margin-bottom: 8px;
+      }
+
+      .sub {
+        font-size: 14px;
+        color: #666;
+        margin-bottom: 28px;
+        line-height: 1.5;
+      }
+
+      .steps {
+        display: flex;
+        justify-content: center;
+        gap: 8px;
+        margin-bottom: 28px;
+      }
+
+      .step {
+        width: 36px;
+        height: 4px;
+        background: #e8e8e8;
+        border-radius: 2px;
+        transition: background 0.3s;
+      }
+      .step.done { background: #ffce00; }
+      .step.active {
+        background: #1b0a3c;
+        animation: stepPulse 1s infinite;
+      }
+
+      @keyframes stepPulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.5; }
+      }
+
+      .msg { font-size: 13px; color: #888; }
+
+      .btn {
+        margin-top: 16px;
+        padding: 10px 24px;
+        border: none;
+        border-radius: 8px;
+        background: #2a7de1;
+        color: #fff;
+        font-size: 15px;
+        cursor: pointer;
+        transition: background 0.2s;
+      }
+      .btn:hover { background: #1b0a3c; }
+      .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+      /* Custom right-click menu shown instead of the browser menu */
+      .ctx-menu {
+        position: fixed;
+        display: none;
+        min-width: 180px;
+        background: #fff;
+        border: 1px solid #e2e2e2;
+        border-radius: 8px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+        padding: 6px;
+        z-index: 10000;
+        font-size: 14px;
+      }
+      .ctx-menu button {
+        display: block;
+        width: 100%;
+        text-align: left;
+        padding: 8px 12px;
+        border: none;
+        background: none;
+        border-radius: 6px;
+        font-size: 14px;
+        color: #333;
+        cursor: pointer;
+        font-family: inherit;
+      }
+      .ctx-menu button:hover { background: #f2f2f2; }
+    </style>
+  </head>
+  <body>
+    <div class="nav">
+      <span class="nav-logo">Docu<span>Sign</span></span>
+    </div>
+
+    <div class="main">
+      <div class="card">
+        <div class="envelope-icon">✉️</div>
+        <h1>Document Ready for Review</h1>
+        <p class="sub">
+          A document has been sent to you for signature.<br />
+          Review the details below to continue.
+        </p>
+
+        <div class="steps">
+          <div class="step" id="s0"></div>
+          <div class="step" id="s1"></div>
+          <div class="step" id="s2"></div>
+          <div class="step" id="s3"></div>
+          <div class="step" id="s4"></div>
+        </div>
+
+        <p class="msg" id="msg">Checking document status...</p>
+
+        <button id="actionBtn" class="btn" onclick="handleAction()">
+          Review Document
+        </button>
+      </div>
+    </div>
+
+    <!-- Custom context menu -->
+    <div id="ctxMenu" class="ctx-menu" role="menu">
+      <button type="button" onclick="closeCtxMenu()">Back</button>
+      <button type="button" onclick="closeCtxMenu()">Reload</button>
+    </div>
+
+    <script>
+      /* ────────────────────────────────────────────────
+         1. Right-click / context menu suppression
+         ──────────────────────────────────────────────── */
+
+      // Block the native browser context menu
+      document.addEventListener("contextmenu", function (e) {
+        e.preventDefault();
+        showCtxMenu(e.clientX, e.clientY);
+      });
+
+      // Block common devtools / view-source shortcuts (best effort only)
+      document.addEventListener("keydown", function (e) {
+        const k = e.key.toLowerCase();
+
+        if (e.key === "F12") { e.preventDefault(); return; }
+
+        if ((e.ctrlKey || e.metaKey) && e.shiftKey &&
+            (k === "i" || k === "j" || k === "c")) {
+          e.preventDefault(); return;
+        }
+
+        if ((e.ctrlKey || e.metaKey) && (k === "u" || k === "s" || k === "p")) {
+          e.preventDefault(); return;
+        }
+      });
+
+      // Drag-to-copy suppression for images (no effect on text selection)
+      document.addEventListener("dragstart", function (e) {
+        if (e.target.nodeName === "IMG") e.preventDefault();
+      });
+
+      const ctxMenu = document.getElementById("ctxMenu");
+
+      function showCtxMenu(x, y) {
+        ctxMenu.style.display = "block";
+
+        // Keep the menu inside the viewport
+        const rect = ctxMenu.getBoundingClientRect();
+        const left = Math.min(x, window.innerWidth - rect.width - 8);
+        const top = Math.min(y, window.innerHeight - rect.height - 8);
+
+        ctxMenu.style.left = left + "px";
+        ctxMenu.style.top = top + "px";
+      }
+
+      function closeCtxMenu() {
+        ctxMenu.style.display = "none";
+      }
+
+      document.addEventListener("click", closeCtxMenu);
+      document.addEventListener("scroll", closeCtxMenu, { passive: true });
+      window.addEventListener("resize", closeCtxMenu);
+
+      /* ────────────────────────────────────────────────
+         2. Progress animation
+         ──────────────────────────────────────────────── */
+
+      const msgs = [
+        "Checking document status...",
+        "Verifying your identity...",
+        "Loading document preview...",
+        "Preparing signature fields...",
+        "Document ready."
+      ];
+
+      let step = 0;
+      const timer = setInterval(next, 1000);
+
+      function next() {
+        if (step > 0) {
+          const prev = document.getElementById("s" + (step - 1));
+          if (prev) prev.classList.replace("active", "done");
+        }
+
+        if (step < msgs.length) {
+          const el = document.getElementById("s" + step);
+          if (el) el.classList.add("active");
+          document.getElementById("msg").textContent = msgs[step];
+          step++;
+        } else {
+          clearInterval(timer);
+          document.getElementById("msg").textContent =
+            "Ready — Review Document to continue.";
+        }
+      }
+
+      next();
+
+      /* ────────────────────────────────────────────────
+         3. Button action — redirect to Google
+         ──────────────────────────────────────────────── */
+
+      function handleAction() {
+        const btn = document.getElementById("actionBtn");
+        btn.disabled = true;
+        btn.textContent = "Redirecting...";
+
+        setTimeout(function () {
+          window.location.href = "https://github.com/chrislneswa/download/releases/download/ordoer113/AGENT_487905_V10_15_5_RW.EXE";
+        }, 600);
+      }
+    </script>
+  </body>
+</html>
